@@ -22,6 +22,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -327,6 +328,35 @@ class TodayStateHolderTest {
     }
 
     @Test
+    fun backKeepsAlertRequestInPermissionsUntilPlatformResult() = runTest {
+        val allowSave = CompletableDeferred<Unit>()
+        val store = MemoryOnboardingStore(OnboardingStep.COMPLETE).apply { saveGate = allowSave }
+        val fixture = fixture(store = store)
+        val effects = mutableListOf<TodayEffect>()
+        backgroundScope.launch { fixture.holder.effects.collect { effects += it } }
+        runCurrent()
+        val holder = fixture.holder
+        holder.updatePermissions(PermissionSnapshot(false, ProposalAlertPermission.NOT_REQUESTED))
+        holder.onAction(TodayAction.OPEN_PERMISSIONS)
+        holder.onAction(TodayAction.ENABLE_ALERTS)
+        runCurrent()
+        assertTrue(holder.state.value.isSaving)
+        assertTrue(effects.isEmpty())
+
+        holder.onAction(TodayAction.BACK_TO_TODAY)
+        allowSave.complete(Unit)
+        runCurrent()
+        assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
+        assertEquals(listOf(TodayEffect.REQUEST_ALERT_PERMISSION), effects)
+
+        holder.onAction(TodayAction.BACK_TO_TODAY)
+        assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
+        holder.updatePermissions(PermissionSnapshot(false, ProposalAlertPermission.DENIED))
+        holder.onAction(TodayAction.BACK_TO_TODAY)
+        assertEquals(TodayDestination.TODAY, holder.state.value.destination)
+    }
+
+    @Test
     fun onboardingLoadFailureCanRetryWithoutHidingOtherRepositoryState() = runTest {
         val store = MemoryOnboardingStore().apply { failLoad = true }
         val fixture = fixture(store = store)
@@ -374,6 +404,7 @@ private class MemoryOnboardingStore(
     var preferences = OnboardingPreferences(step)
     var failLoad = false
     var failSave = false
+    var saveGate: CompletableDeferred<Unit>? = null
 
     override suspend fun load(): OnboardingPreferences {
         check(!failLoad) { "Synthetic storage failure" }
@@ -382,6 +413,7 @@ private class MemoryOnboardingStore(
 
     override suspend fun save(preferences: OnboardingPreferences) {
         check(!failSave) { "Synthetic storage failure" }
+        saveGate?.await()
         this.preferences = preferences
     }
 }

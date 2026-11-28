@@ -121,7 +121,8 @@ class TodayStateHolder(
     }
 
     private fun actionIsAvailable(action: TodayAction): Boolean {
-        val destination = mutableState.value.destination
+        val current = mutableState.value
+        val destination = current.destination
         return when (action) {
             TodayAction.START_SETUP -> destination == TodayDestination.WELCOME
             TodayAction.CONTINUE_PRIVACY -> destination == TodayDestination.PRIVACY
@@ -136,7 +137,8 @@ class TodayStateHolder(
             )
             TodayAction.PAUSE, TodayAction.RESUME, TodayAction.OPEN_PERMISSIONS ->
                 destination == TodayDestination.TODAY
-            TodayAction.BACK_TO_TODAY -> destination == TodayDestination.PERMISSIONS
+            TodayAction.BACK_TO_TODAY ->
+                destination == TodayDestination.PERMISSIONS && !current.isSaving
             TodayAction.GO_BACK -> destination in setOf(
                 TodayDestination.PRIVACY, TodayDestination.ACCESS, TodayDestination.ALERTS,
             )

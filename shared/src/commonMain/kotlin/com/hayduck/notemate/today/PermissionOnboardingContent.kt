@@ -89,7 +89,7 @@ internal fun PermissionOnboardingContent(state: TodayUiState, onAction: (TodayAc
                 NotificationAccessEducation(state, onAction)
                 ProposalAlertsEducation(state, onAction)
                 PrivacyIndicator()
-                TodayActionButton(Res.string.today_back, secondary = true) {
+                TodayActionButton(Res.string.today_back, !state.isSaving, secondary = true) {
                     onAction(TodayAction.BACK_TO_TODAY)
                 }
             }
