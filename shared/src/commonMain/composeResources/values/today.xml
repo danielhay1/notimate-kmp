@@ -22,6 +22,7 @@
     <string name="today_alerts_body">Proposal alerts let NotiMate show its own notifications. This is separate from receiving other apps’ notifications. Saved proposals remain available here if alerts are off.</string>
     <string name="today_alert_delivery_unavailable">Automatic proposal alerts are not available in this build, even when notification permission is allowed.</string>
     <string name="today_alerts_not_requested">Proposal alerts have not been requested</string>
+    <string name="today_alerts_unverified">Alert permission is unverified</string>
     <string name="today_alerts_granted">Notification permission is allowed</string>
     <string name="today_alerts_denied">Proposal alert permission is not granted</string>
     <string name="today_alerts_app_disabled">App notifications are disabled in Android settings</string>

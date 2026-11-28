@@ -22,6 +22,7 @@
     <string name="today_alerts_body">התראות על הצעות מאפשרות ל־NotiMate להציג התראות משלו. הרשאה זו נפרדת מקבלת התראות מיישומים אחרים. ההצעות השמורות נשארות זמינות כאן גם כשההתראות כבויות.</string>
     <string name="today_alert_delivery_unavailable">התראות אוטומטיות על הצעות אינן זמינות בגרסה זו, גם כשהרשאת ההתראות ניתנה.</string>
     <string name="today_alerts_not_requested">טרם התבקשה הרשאה להתראות על הצעות</string>
+    <string name="today_alerts_unverified">הרשאת ההתראות טרם אומתה</string>
     <string name="today_alerts_granted">הרשאת ההתראות ניתנה</string>
     <string name="today_alerts_denied">לא ניתנה הרשאה להתראות על הצעות</string>
     <string name="today_alerts_app_disabled">התראות היישום כבויות בהגדרות Android</string>
