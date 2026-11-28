@@ -22,6 +22,7 @@ import note_mate.shared.generated.resources.today_alerts_denied
 import note_mate.shared.generated.resources.today_alerts_granted
 import note_mate.shared.generated.resources.today_alerts_not_requested
 import note_mate.shared.generated.resources.today_alerts_title
+import note_mate.shared.generated.resources.today_alerts_unverified
 import note_mate.shared.generated.resources.today_back
 import note_mate.shared.generated.resources.today_continue
 import note_mate.shared.generated.resources.today_enable_alerts
@@ -144,20 +145,23 @@ internal fun ProposalAlertsEducation(state: TodayUiState, onAction: (TodayAction
             stringResource(Res.string.today_alert_delivery_unavailable),
             style = MaterialTheme.typography.bodyMedium,
         )
-        TodayActionButton(
-            if (state.alerts == ProposalAlertPermission.NOT_REQUESTED) {
-                Res.string.today_enable_alerts
-            } else {
-                Res.string.today_alert_settings
-            },
-            !state.isSaving,
-            secondary = state.alerts == ProposalAlertPermission.GRANTED,
-        ) { onAction(TodayAction.ENABLE_ALERTS) }
+        if (state.alerts != null) {
+            TodayActionButton(
+                if (state.alerts == ProposalAlertPermission.NOT_REQUESTED) {
+                    Res.string.today_enable_alerts
+                } else {
+                    Res.string.today_alert_settings
+                },
+                !state.isSaving,
+                secondary = state.alerts == ProposalAlertPermission.GRANTED,
+            ) { onAction(TodayAction.ENABLE_ALERTS) }
+        }
     }
 }
 
-internal fun alertPermissionLabel(permission: ProposalAlertPermission): StringResource =
+internal fun alertPermissionLabel(permission: ProposalAlertPermission?): StringResource =
     when (permission) {
+        null -> Res.string.today_alerts_unverified
         ProposalAlertPermission.NOT_REQUESTED -> Res.string.today_alerts_not_requested
         ProposalAlertPermission.GRANTED -> Res.string.today_alerts_granted
         ProposalAlertPermission.DENIED -> Res.string.today_alerts_denied

@@ -63,6 +63,9 @@ class TodayStateHolder(
             access = accessState(),
             alerts = snapshot.alerts,
             isSaving = actionJob?.isActive == true,
+            message = mutableState.value.message?.takeUnless {
+                it == TodayMessage.PERMISSION_CHECK_FAILED
+            },
         )
         rememberGrantedAccess()
         projectResults()
@@ -81,7 +84,8 @@ class TodayStateHolder(
         platformEffectPending = false
         mutableState.value = mutableState.value.copy(
             access = NotificationAccessState.CHECKING,
-            isSaving = false,
+            alerts = null,
+            isSaving = actionJob?.isActive == true,
             message = TodayMessage.PERMISSION_CHECK_FAILED,
         )
     }
@@ -165,7 +169,9 @@ class TodayStateHolder(
             TodayAction.ENABLE_ALERTS -> {
                 val snapshot = permissions ?: return
                 if (snapshot.alerts == ProposalAlertPermission.NOT_REQUESTED) {
-                    if (savePreferences { it.copy(hasRequestedAlerts = true) }) {
+                    if (savePreferences { it.copy(hasRequestedAlerts = true) } &&
+                        actionIsAvailable(TodayAction.ENABLE_ALERTS)
+                    ) {
                         emitEffect(TodayEffect.REQUEST_ALERT_PERMISSION)
                     }
                 } else {
