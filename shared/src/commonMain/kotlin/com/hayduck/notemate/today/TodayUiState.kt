@@ -71,7 +71,7 @@ data class TodayUiState(
     val onboarding: OnboardingLoadState = OnboardingLoadState.LOADING,
     val destination: TodayDestination = TodayDestination.WELCOME,
     val access: NotificationAccessState = NotificationAccessState.CHECKING,
-    val alerts: ProposalAlertPermission = ProposalAlertPermission.NOT_REQUESTED,
+    val alerts: ProposalAlertPermission? = null,
     val configuration: TodayConfigurationUiState = TodayConfigurationUiState.Loading,
     val results: TodayResultsUiState = TodayResultsUiState.Loading,
     val isSaving: Boolean = false,

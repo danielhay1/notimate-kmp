@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -344,6 +345,12 @@ class TodayStateHolderTest {
         assertTrue(effects.isEmpty())
 
         holder.onAction(TodayAction.BACK_TO_TODAY)
+        assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
+        holder.permissionCheckFailed()
+        assertNull(holder.state.value.alerts)
+        assertEquals(TodayMessage.PERMISSION_CHECK_FAILED, holder.state.value.message)
+        holder.onAction(TodayAction.BACK_TO_TODAY)
+        assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
         allowSave.complete(Unit)
         runCurrent()
         assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
@@ -352,8 +359,30 @@ class TodayStateHolderTest {
         holder.onAction(TodayAction.BACK_TO_TODAY)
         assertEquals(TodayDestination.PERMISSIONS, holder.state.value.destination)
         holder.updatePermissions(PermissionSnapshot(false, ProposalAlertPermission.DENIED))
+        assertEquals(ProposalAlertPermission.DENIED, holder.state.value.alerts)
+        assertNull(holder.state.value.message)
         holder.onAction(TodayAction.BACK_TO_TODAY)
         assertEquals(TodayDestination.TODAY, holder.state.value.destination)
+    }
+
+    @Test
+    fun failedRefreshClearsPreviouslyGrantedAlertPermissionUntilRechecked() = runTest {
+        val holder = fixture(store = MemoryOnboardingStore(OnboardingStep.COMPLETE)).holder
+        val effects = mutableListOf<TodayEffect>()
+        backgroundScope.launch { holder.effects.collect { effects += it } }
+        runCurrent()
+        holder.onAction(TodayAction.OPEN_PERMISSIONS)
+        holder.updatePermissions(PermissionSnapshot(false, ProposalAlertPermission.GRANTED))
+        holder.permissionCheckFailed()
+        assertNull(holder.state.value.alerts)
+        holder.onAction(TodayAction.ENABLE_ALERTS)
+        runCurrent()
+        assertTrue(effects.isEmpty())
+        holder.updatePermissions(PermissionSnapshot(false, ProposalAlertPermission.DENIED))
+        assertEquals(ProposalAlertPermission.DENIED, holder.state.value.alerts)
+        holder.onAction(TodayAction.ENABLE_ALERTS)
+        runCurrent()
+        assertEquals(listOf(TodayEffect.OPEN_ALERT_SETTINGS), effects)
     }
 
     @Test
