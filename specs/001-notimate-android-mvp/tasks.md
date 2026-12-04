@@ -87,7 +87,8 @@ Observed validation and accessibility limits belong in packet `004`.
 - [x] Build Notification Access education, system-settings handoff, and verification.
 - [x] Build in-context `POST_NOTIFICATIONS` education and request.
 - [x] Build Today with processing state, selected Profile, read-only proposal queue, and recent outcomes.
-- [ ] Build Proposal Detail with editable calendar fields and ambiguity guidance.
+- [x] Build Proposal Detail for existing stored fields with ambiguity guidance.
+- [ ] Resolve end-time, timezone/DST, and timed/all-day semantics for Calendar handoff.
 - [ ] Post standard Android proposal notifications with `Review` and `Dismiss`.
 - [ ] Deep link notification body and `Review` directly to Proposal Detail with a normal back stack.
 - [ ] Keep proposals in Today when alerts are swiped away or proposal notifications are disabled.
@@ -100,6 +101,11 @@ selection and remaining canonical onboarding are later slices. Production proces
 and proposal alerts remain unavailable. The queue has no lifecycle or Calendar
 actions until task `010`; permission loss never clears it. Full navigation exposes
 additional destinations only when their feature slices are implemented.
+
+Task `010` first adds local Proposal review/edit/save/dismiss and saved-field
+revalidation, with revision, expiry, and dirty-navigation guards. This supersedes
+the original view-only queue limitation for existing fields. Calendar, alerts, and
+notification deep links remain unchecked; the packet records the exact slice boundary.
 
 ## Phase 6: Profiles And Automations
 

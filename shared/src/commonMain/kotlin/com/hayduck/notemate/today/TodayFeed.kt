@@ -24,6 +24,11 @@ import com.hayduck.notemate.domain.activity.ActivityEvent
 import com.hayduck.notemate.domain.proposal.ProposalState
 import note_mate.shared.generated.resources.Res
 import note_mate.shared.generated.resources.notification_testing_open
+import note_mate.shared.generated.resources.processing_permission_body
+import note_mate.shared.generated.resources.processing_permission_required
+import note_mate.shared.generated.resources.review_return_for_permissions
+import note_mate.shared.generated.resources.review_today_description
+import note_mate.shared.generated.resources.review_view_details
 import note_mate.shared.generated.resources.today_alert_delivery_unavailable
 import note_mate.shared.generated.resources.today_alert_settings
 import note_mate.shared.generated.resources.today_automations
@@ -60,7 +65,6 @@ import note_mate.shared.generated.resources.today_profile_management_later
 import note_mate.shared.generated.resources.today_proposal_location
 import note_mate.shared.generated.resources.today_proposal_summary
 import note_mate.shared.generated.resources.today_proposals
-import note_mate.shared.generated.resources.today_proposals_read_only
 import note_mate.shared.generated.resources.today_ready_explanation
 import note_mate.shared.generated.resources.today_recent
 import note_mate.shared.generated.resources.today_results_failed
@@ -77,21 +81,25 @@ internal fun LazyListScope.todayFeed(
     onAction: (TodayAction) -> Unit,
     formatter: TodayTextFormatter,
     onOpenNotificationTesting: (() -> Unit)?,
+    onOpenProposal: (String) -> Unit,
+    allowNavigation: Boolean = true,
 ) {
     item(key = "header") {
         Column(verticalArrangement = Arrangement.spacedBy(NotiMateSpacing.space12)) {
             TodayHeading(stringResource(Res.string.today_title))
-            TodayActionButton(Res.string.today_permissions, secondary = true) {
-                onAction(TodayAction.OPEN_PERMISSIONS)
+            if (allowNavigation) {
+                TodayActionButton(Res.string.today_permissions, secondary = true) {
+                    onAction(TodayAction.OPEN_PERMISSIONS)
+                }
             }
-            if (onOpenNotificationTesting != null) {
+            if (allowNavigation && onOpenNotificationTesting != null) {
                 TodayActionButton(Res.string.notification_testing_open, secondary = true) {
                     onOpenNotificationTesting()
                 }
             }
         }
     }
-    item(key = "processing") { TodayProcessingStatus(state, onAction) }
+    item(key = "processing") { TodayProcessingStatus(state, onAction, allowNavigation) }
     item(key = "configuration") {
         when (val configuration = state.configuration) {
             TodayConfigurationUiState.Loading -> TodayLoading()
@@ -110,7 +118,7 @@ internal fun LazyListScope.todayFeed(
                 stringResource(Res.string.today_alert_delivery_unavailable),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (state.alerts != ProposalAlertPermission.GRANTED) {
+            if (allowNavigation && state.alerts != ProposalAlertPermission.GRANTED) {
                 TodayActionButton(Res.string.today_alert_settings, secondary = true) {
                     onAction(TodayAction.OPEN_PERMISSIONS)
                 }
@@ -121,7 +129,7 @@ internal fun LazyListScope.todayFeed(
         Column(verticalArrangement = Arrangement.spacedBy(NotiMateSpacing.space8)) {
             TodayHeading(stringResource(Res.string.today_proposals))
             Text(
-                stringResource(Res.string.today_proposals_read_only),
+                stringResource(Res.string.review_today_description),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -138,7 +146,7 @@ internal fun LazyListScope.todayFeed(
                 item(key = "empty") { TodayEmptyState() }
             }
             items(results.proposals, key = { "proposal:${it.id}" }) { proposal ->
-                SavedProposalCard(proposal, formatter)
+                SavedProposalCard(proposal, formatter) { onOpenProposal(proposal.id) }
             }
             item(key = "recent-heading") {
                 TodayHeading(stringResource(Res.string.today_recent))
@@ -157,7 +165,23 @@ internal fun LazyListScope.todayFeed(
 }
 
 @Composable
-private fun TodayProcessingStatus(state: TodayUiState, onAction: (TodayAction) -> Unit) {
+private fun TodayProcessingStatus(
+    state: TodayUiState,
+    onAction: (TodayAction) -> Unit,
+    allowNavigation: Boolean,
+) {
+    if (!allowNavigation && state.processing == TodayProcessingState.PERMISSION_REQUIRED) {
+        Column(verticalArrangement = Arrangement.spacedBy(NotiMateSpacing.space8)) {
+            Text(
+                stringResource(Res.string.processing_permission_required),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(Res.string.processing_permission_body))
+            Text(stringResource(Res.string.review_return_for_permissions))
+            Text(stringResource(Res.string.today_processing_unavailable))
+        }
+        return
+    }
     val status = when (state.processing) {
         TodayProcessingState.CHECKING, TodayProcessingState.CONFIGURATION_UNAVAILABLE -> return
         TodayProcessingState.PERMISSION_REQUIRED -> ProcessingStatusUiState.PermissionRequired
@@ -239,7 +263,11 @@ private fun TodayEmptyState() {
 }
 
 @Composable
-private fun SavedProposalCard(proposal: TodayProposalUiState, formatter: TodayTextFormatter) {
+private fun SavedProposalCard(
+    proposal: TodayProposalUiState,
+    formatter: TodayTextFormatter,
+    onOpen: () -> Unit,
+) {
     val status = when (proposal.state) {
         ProposalState.DRAFT -> ProposalCardStatus.DRAFT
         ProposalState.NEEDS_REVIEW -> ProposalCardStatus.NEEDS_REVIEW
@@ -278,6 +306,7 @@ private fun SavedProposalCard(proposal: TodayProposalUiState, formatter: TodayTe
         proposal.location?.let {
             Text(stringResource(Res.string.today_proposal_location, it))
         }
+        TodayActionButton(Res.string.review_view_details, secondary = true, onAction = onOpen)
     }
 }
 
