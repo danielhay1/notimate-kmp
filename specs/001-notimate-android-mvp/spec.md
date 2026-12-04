@@ -335,3 +335,32 @@ and developer startup; it does not gain Android-equivalent notification access.
 Monitored-source selection and remaining canonical onboarding are later task `009`
 slices. Profile switching/management remains task `011`; full primary navigation,
 Activity, and Settings follow their working destinations rather than placeholder tabs.
+
+## Task 010 First Proposal Review Slice
+
+Today opens a stored Proposal by identifier. Detail exposes immutable source,
+Profile, and Automation origin snapshots, structured field editors, and explicit
+missing/ambiguous-field guidance. Android localized date/time pickers choose local
+wall-clock fields without assigning an instant, timezone, end time, or duration.
+The existing title/location bounds of 256 characters without control characters
+also apply to manual edits. Empty required fields can be saved as NeedsReview;
+ambiguity clears only through an explicit field confirmation.
+
+Save and Dismiss use revision-guarded repository commands with atomic typed Activity
+records. Draft, Failed, and Deferred proposals can revalidate saved structured fields;
+this does not rerun extraction or imply that a deferred retry was scheduled. Dirty
+edits must be saved or discarded before Dismiss or revalidation. Stale revisions or
+deleted records cannot be overwritten. Unconfirmed writes, including cancellation,
+require explicit reload before another mutation, since commit may have occurred.
+
+Unsaved edits are retained across Android configuration changes in memory. They do
+not enter saved instance state; only the selected identifier is restored after
+process recreation. Navigation or reload away from dirty edits requires a discard
+decision. Explicit expiry deadlines block mutations immediately, without writing
+automatic lifecycle events or adding a scheduler. Missing/storage-failed and terminal
+records have safe read-only/reload/Back behavior. Resizing preserves selection and edits.
+
+Calendar handoff and proposal alerts/deep links remain later task 010 slices. Detail
+states that saving updates the local proposal only. End-time, timezone/DST and all-day
+semantics need explicit product decisions before Calendar integration. Production
+capture and automatic OTP actions remain unavailable.

@@ -308,6 +308,30 @@ or Calendar integration. Task `009` documents the remaining onboarding slices;
 tasks `010`–`013` retain their existing feature ownership. Business/state/permission
 mapping tests and manual emulator checks supply evidence; no UI tests are introduced.
 
+## Task 010 First Proposal Review Slice
+
+`proposal` in commonMain owns immutable detail contracts, bounded structured edits,
+revision-aware observation and commands, dirty navigation decisions, exact expiry
+projection, and transient picker requests. The existing `LocalResultsRepository`
+remains the sole durable source of truth; its schema and atomic lifecycle/Activity
+commands are reused without a migration. Successful commands reload current repository
+truth. Failed/cancelled commands disable writes until explicit reload, covering
+uncertain commits without automatic command replay.
+
+Android retains the shared holder in `ProposalReviewViewModel`, hosts localized native
+date/time pickers, invalidates queued picker sessions on stop/selection changes, and
+saves only the route identifier in instance state. MainActivity delegates actions;
+no raw fields, inference, provider work, or database entities enter navigation state.
+Today uses existing ProposalCard summaries with a View details entry, while the shared
+shell owns one adaptive window query and preserves list scroll/selection/edit ownership.
+Detail's field/explanation renderers are feature-local Material components. Synthetic
+previews cover English/Hebrew RTL, themes, larger text, and compact/expanded states.
+
+Business/state tests cover edits, explicit ambiguity, incomplete saves, atomic command
+arguments, dirty/stale/deleted selections, exact expiry, uncertain commits, cancellation,
+and picker sessions. No UI tests are introduced. Calendar time semantics, handoff and
+alerts/deep links remain separate task 010 slices; capture stays unavailable.
+
 ## OTP foundation integration boundary
 
 OTP extraction validates exact, unique source membership before returning a transient outcome.

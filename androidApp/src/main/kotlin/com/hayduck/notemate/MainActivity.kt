@@ -12,14 +12,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hayduck.notemate.featurekeys.FeatureKeyStartup
 import com.hayduck.notemate.featurekeys.notificationTestingAction
 import com.hayduck.notemate.permissions.AndroidPermissionGateway
 import com.hayduck.notemate.permissions.AndroidTodayTextFormatter
+import com.hayduck.notemate.proposal.ProposalReviewAction
+import com.hayduck.notemate.proposal.ProposalReviewPlatform
+import com.hayduck.notemate.proposal.ProposalReviewViewModel
 import com.hayduck.notemate.today.TodayAction
 import com.hayduck.notemate.today.TodayApp
 import com.hayduck.notemate.today.TodayDestination
@@ -27,6 +33,8 @@ import com.hayduck.notemate.today.TodayEffect
 import com.hayduck.notemate.today.TodayViewModel
 
 class MainActivity : ComponentActivity() {
+    private lateinit var proposalReview: ProposalReviewViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -34,6 +42,12 @@ class MainActivity : ComponentActivity() {
         val app = application as NotiMateApplication
         val gateway = AndroidPermissionGateway(app)
         val formatter = AndroidTodayTextFormatter(app)
+        proposalReview = ViewModelProvider(this, viewModelFactory {
+            initializer { ProposalReviewViewModel(app.resultsRepository) }
+        })[ProposalReviewViewModel::class.java]
+        if (proposalReview.screen.state.value.proposalId == null) {
+            savedInstanceState?.getString(PROPOSAL_ID)?.let(proposalReview.screen::open)
+        }
         setContent {
             FeatureKeyStartup(app.featureKeys, showEditor = false) {
                 val model = viewModel {
@@ -43,6 +57,8 @@ class MainActivity : ComponentActivity() {
                 }
                 val screen = model.screen
                 val state by screen.state.collectAsStateWithLifecycle()
+                val detail by proposalReview.screen.state.collectAsStateWithLifecycle()
+                ProposalReviewPlatform(this@MainActivity, proposalReview.screen)
                 val keys by app.featureKeys.keys.collectAsStateWithLifecycle()
                 val settings = rememberLauncherForActivityResult(
                     ActivityResultContracts.StartActivityForResult(),
@@ -78,13 +94,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 BackHandler(
-                    enabled = state.destination !in setOf(
+                    enabled = detail.proposalId == null && state.destination !in setOf(
                         TodayDestination.WELCOME, TodayDestination.TODAY,
                     ),
                 ) {
                     screen.onAction(if (state.destination == TodayDestination.PERMISSIONS) {
                         TodayAction.BACK_TO_TODAY
                     } else TodayAction.GO_BACK)
+                }
+                BackHandler(enabled = detail.proposalId != null) {
+                    proposalReview.screen.onAction(ProposalReviewAction.Back)
                 }
                 TodayApp(
                     state = state,
@@ -93,8 +112,20 @@ class MainActivity : ComponentActivity() {
                     onOpenNotificationTesting = keys.takeIf { it.isNotEmpty() }?.let {
                         notificationTestingAction(this@MainActivity, app.featureKeys)
                     },
+                    onOpenProposal = proposalReview.screen::open,
+                    detailState = detail.takeIf { it.proposalId != null },
+                    onProposalAction = proposalReview.screen::onAction,
                 )
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(PROPOSAL_ID, proposalReview.screen.state.value.proposalId)
+        super.onSaveInstanceState(outState)
+    }
+
+    private companion object {
+        const val PROPOSAL_ID = "proposal_id"
     }
 }
